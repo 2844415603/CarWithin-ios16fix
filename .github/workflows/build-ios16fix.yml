@@ -1,0 +1,55 @@
+name: Build CarWithin (iOS 16 fix, unsigned IPA)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stage accessory identity from the official IPA
+        run: |
+          set -euo pipefail
+          curl -fL -o official.ipa \
+            https://github.com/xmz28/CarWithin/releases/download/v1.0.5/CarWithin-1.0.5-unsigned.ipa
+          unzip -q -o official.ipa -d official
+          mkdir -p App/BundledIdentity
+          cp official/Payload/TDSCarKit.app/certificate.p7b App/BundledIdentity/
+          cp official/Payload/TDSCarKit.app/leaf.cer        App/BundledIdentity/
+          cp official/Payload/TDSCarKit.app/private.x963    App/BundledIdentity/
+          rm -rf official official.ipa
+
+      - name: Generate Xcode project
+        run: python3 Tools/generate_project.py
+
+      - name: Build (no code signing)
+        run: |
+          xcodebuild \
+            -project TDSCarKit.xcodeproj \
+            -scheme TDSCarKit \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)
+          test -n "$APP"
+          rm -rf Payload && mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry CarWithin-1.0.5-ios16fix-unsigned.ipa Payload
+          shasum -a 256 CarWithin-1.0.5-ios16fix-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CarWithin-ios16fix-ipa
+          path: CarWithin-1.0.5-ios16fix-unsigned.ipa
+          if-no-files-found: error
