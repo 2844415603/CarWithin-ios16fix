@@ -404,7 +404,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         let savedName = UserDefaults.standard.string(forKey: "receiverName")
         // Earlier default names follow the rename; a name the user typed is kept.
         let legacyDefaults: Set<String> = ["TDS Car Kit", "CarPlays"]
-        nameField.text = savedName.map { legacyDefaults.contains($0) ? "CarWithin" : $0 } ?? "CarWithin"
+        // 换一个车辆名称，让 iOS 把它当成新车，丢弃旧的配对角本（iOS 16.x 会因此重走完整 Pair-Setup）。
+        var initialName: String = savedName.map { legacyDefaults.contains($0) ? "CarWithin16fix" : $0 } ?? "CarWithin16fix"
+        if initialName == "CarWithin" { initialName = "CarWithin16fix" }
+        nameField.text = initialName
         ipField.text = ReceiverConfiguration.localIPv4Addresses().first
         let selectedPreset = WiFiPresetStore.selected()
         ssidField.text = selectedPreset?.ssid ?? UserDefaults.standard.string(forKey: "wifiSSID")
