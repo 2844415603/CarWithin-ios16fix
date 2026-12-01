@@ -65,7 +65,7 @@ struct ReceiverConfiguration {
         Resolution(label: "720P", width: 1280, height: 720),
         Resolution(label: "1080P", width: 1920, height: 1080),
         Resolution(label: "2K", width: 2560, height: 1440),
-        Resolution(label: "4K", width: 3840, height: 2160)
+        Resolution(label: "4K", width: 2796, height: 1290)
     ]
     static let defaultResolutionIndex = 1
 
